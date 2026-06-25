@@ -1,0 +1,199 @@
+@import "tailwindcss" source(none);
+@source "../src";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* Arshi Naturals — premium black / antique gold / cream / leaf-green palette */
+
+@theme inline {
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-ring-offset-background: var(--background);
+
+  --color-gold: var(--gold);
+  --color-gold-dark: var(--gold-dark);
+  --color-cream: var(--cream);
+  --color-ivory: var(--ivory);
+  --color-charcoal: var(--charcoal);
+  --color-jet: var(--jet);
+  --color-leaf: var(--leaf);
+  --color-brown: var(--brown);
+
+  --color-chart-1: var(--gold);
+  --color-chart-2: var(--leaf);
+  --color-chart-3: var(--brown);
+  --color-chart-4: var(--gold-dark);
+  --color-chart-5: var(--charcoal);
+
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  --font-serif: "Cormorant Garamond", "Playfair Display", ui-serif, Georgia, serif;
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+
+  --shadow-luxury: 0 10px 40px -12px color-mix(in oklab, var(--jet) 35%, transparent);
+  --shadow-gold: 0 0 32px -8px color-mix(in oklab, var(--gold) 50%, transparent);
+}
+
+:root {
+  --radius: 0.75rem;
+
+  /* Brand palette */
+  --jet: oklch(0.13 0.01 60);            /* #050403 deep black */
+  --charcoal: oklch(0.19 0.012 60);      /* #11100C */
+  --cream: oklch(0.95 0.035 88);         /* #F6EDD8 */
+  --ivory: oklch(0.975 0.025 90);        /* #FFF8E8 */
+  --gold: oklch(0.78 0.105 82);          /* #D7B873 antique gold */
+  --gold-dark: oklch(0.66 0.115 80);     /* #B8963E dark gold */
+  --leaf: oklch(0.38 0.075 150);         /* #214D2F leaf green */
+  --brown: oklch(0.46 0.065 65);         /* #7A5A32 muted brown */
+
+  --background: var(--ivory);
+  --foreground: var(--jet);
+  --card: oklch(1 0 0);
+  --card-foreground: var(--jet);
+  --popover: oklch(1 0 0);
+  --popover-foreground: var(--jet);
+
+  --primary: var(--jet);
+  --primary-foreground: var(--cream);
+  --secondary: var(--cream);
+  --secondary-foreground: var(--jet);
+  --muted: oklch(0.93 0.02 85);
+  --muted-foreground: oklch(0.42 0.025 70);
+  --accent: var(--gold);
+  --accent-foreground: var(--jet);
+  --destructive: oklch(0.52 0.19 28);
+  --destructive-foreground: var(--cream);
+  --border: oklch(0.88 0.025 80);
+  --input: oklch(0.92 0.02 80);
+  --ring: var(--gold);
+
+  --sidebar: var(--jet);
+  --sidebar-foreground: var(--cream);
+  --sidebar-primary: var(--gold);
+  --sidebar-primary-foreground: var(--jet);
+  --sidebar-accent: oklch(0.22 0.015 65);
+  --sidebar-accent-foreground: var(--cream);
+  --sidebar-border: oklch(0.25 0.015 65);
+  --sidebar-ring: var(--gold);
+}
+
+.dark {
+  --background: var(--jet);
+  --foreground: var(--cream);
+  --card: var(--charcoal);
+  --card-foreground: var(--cream);
+  --popover: var(--charcoal);
+  --popover-foreground: var(--cream);
+  --primary: var(--gold);
+  --primary-foreground: var(--jet);
+  --secondary: oklch(0.24 0.012 60);
+  --secondary-foreground: var(--cream);
+  --muted: oklch(0.22 0.012 60);
+  --muted-foreground: oklch(0.72 0.03 80);
+  --accent: var(--gold);
+  --accent-foreground: var(--jet);
+  --border: oklch(1 0 0 / 12%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: var(--gold);
+}
+
+@layer base {
+  * { border-color: var(--color-border); }
+  html, body, #root { height: 100%; }
+  body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    font-feature-settings: "ss01", "cv11";
+  }
+  h1, h2, h3, h4, .font-display { font-family: var(--font-serif); letter-spacing: 0.005em; }
+}
+
+/* Luxury surfaces */
+@utility surface-gold {
+  background: linear-gradient(135deg, var(--gold) 0%, var(--gold-dark) 100%);
+  color: var(--jet);
+}
+@utility surface-jet {
+  background: linear-gradient(180deg, var(--jet) 0%, var(--charcoal) 100%);
+  color: var(--cream);
+}
+@utility text-gold { color: var(--gold); }
+@utility border-gold { border-color: color-mix(in oklab, var(--gold) 50%, transparent); }
+@utility ring-gold { box-shadow: 0 0 0 1px color-mix(in oklab, var(--gold) 60%, transparent); }
+@utility shadow-luxury { box-shadow: var(--shadow-luxury); }
+@utility shadow-gold-glow { box-shadow: var(--shadow-gold); }
+
+/* Soft leaf pattern overlay */
+@utility leaf-pattern {
+  background-image:
+    radial-gradient(circle at 10% 20%, color-mix(in oklab, var(--gold) 12%, transparent) 0, transparent 35%),
+    radial-gradient(circle at 90% 80%, color-mix(in oklab, var(--leaf) 10%, transparent) 0, transparent 40%);
+}
+
+@keyframes arshi-gold-pulse {
+  0%, 100% { box-shadow: 0 0 60px -10px color-mix(in oklab, var(--gold) 55%, transparent), 0 0 120px -30px color-mix(in oklab, var(--gold) 35%, transparent); }
+  50% { box-shadow: 0 0 90px -10px color-mix(in oklab, var(--gold) 75%, transparent), 0 0 180px -30px color-mix(in oklab, var(--gold) 50%, transparent); }
+}
+@keyframes arshi-shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+@keyframes arshi-float {
+  0%, 100% { transform: translateY(0) rotate(0deg); opacity: 0.35; }
+  50% { transform: translateY(-14px) rotate(6deg); opacity: 0.7; }
+}
+@keyframes arshi-fade-up {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.arshi-glow { animation: arshi-gold-pulse 4.5s ease-in-out infinite; }
+.arshi-float { animation: arshi-float 6s ease-in-out infinite; }
+.arshi-fade-up { animation: arshi-fade-up 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.arshi-shimmer-text {
+  background: linear-gradient(90deg, #B8963E 0%, #F6EDD8 40%, #D7B873 50%, #F6EDD8 60%, #B8963E 100%);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: arshi-shimmer 6s linear infinite;
+}
+
+@media print {
+  body { background: white; color: black; }
+  .no-print { display: none !important; }
+  .print-only { display: block !important; }
+}
+.print-only { display: none; }
