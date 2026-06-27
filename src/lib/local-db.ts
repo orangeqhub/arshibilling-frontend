@@ -189,6 +189,41 @@ export const localAuth = {
       return { data: null, error: { message: err.message || "Auth server unreachable" } };
     }
   },
+  async signUp({ email, password, options }: { email: string; password: string; options?: { data?: { name?: string } } }) {
+    try {
+      const apiBase = (import.meta.env.VITE_API_URL) || "http://localhost:5000/api";
+      const name = options?.data?.name || "New Employee";
+
+      const response = await fetch(`${apiBase}/auth/register`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ name, email, password }),
+      });
+
+      const resJson = await response.json();
+
+      if (!response.ok || !resJson.success) {
+        return { data: null, error: { message: resJson.message || "Failed to register" } };
+      }
+
+      const s: Session = {
+        access_token: resJson.token,
+        user: { id: resJson.user.id, email: resJson.user.email },
+        role: resJson.user.role,
+        fullName: resJson.user.name,
+        expires_at: Date.now() + 86400_000 * 7,
+      };
+
+      setStoredSession(s);
+      emit("SIGNED_IN", s);
+
+      return { data: { session: s, user: s.user }, error: null };
+    } catch (err: any) {
+      return { data: null, error: { message: err.message || "Auth server unreachable" } };
+    }
+  },
   async signOut() {
     setStoredSession(null);
     emit("SIGNED_OUT", null);

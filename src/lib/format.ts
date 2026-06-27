@@ -11,7 +11,9 @@ export function billNumber(d = new Date(), seq = Math.floor(Math.random() * 9000
   return `ARSHI-${yyyy}${mm}${dd}-${seq}`;
 }
 
-export function fmtDateTime(d: Date | string) {
+export function fmtDateTime(d: Date | string | null | undefined) {
+  if (!d) return "—";
   const x = typeof d === "string" ? new Date(d) : d;
+  if (!x || isNaN(x.getTime())) return "—";
   return x.toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
 }

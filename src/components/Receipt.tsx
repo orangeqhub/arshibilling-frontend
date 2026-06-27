@@ -13,6 +13,8 @@ export type ReceiptBill = {
   subtotal: number; discount: number; round_off: number; grand_total: number;
   payment_method: string; payment_details: any;
   created_by_name?: string | null;
+  customer_name?: string | null;
+  customer_mobile?: string | null;
   items: { product_name: string; unit: string | null; qty: number; rate: number; discount: number; amount: number }[];
 };
 
@@ -91,9 +93,59 @@ export function Receipt({ bill }: { bill: ReceiptBill }) {
 
       <style>{`
         @media print {
-          body * { visibility: hidden !important; }
-          #receipt-print, #receipt-print * { visibility: visible !important; }
-          #receipt-print { position: absolute; left: 0; top: 0; margin: 0 !important; }
+          /* Hide main app UI elements, sidebars, headers, close buttons, overlays, and other dialog artifacts */
+          #root,
+          .no-print,
+          button,
+          .DialogHeader,
+          .DialogFooter,
+          button[aria-label="Close"],
+          button:has(svg),
+          .fixed.inset-0.bg-black\\/80 {
+            display: none !important;
+          }
+
+          /* Reset all Dialog wrapper constraints so they do not clip or position the receipt incorrectly */
+          html, body, [data-radix-portal], [role="dialog"], [data-state] {
+            position: static !important;
+            transform: none !important;
+            overflow: visible !important;
+            width: auto !important;
+            height: auto !important;
+            min-height: 0 !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            border: none !important;
+            box-shadow: none !important;
+            background: transparent !important;
+          }
+
+          /* Hide other elements inside body */
+          body * {
+            visibility: hidden;
+          }
+
+          /* Explicitly show the receipt print container and all its children */
+          #receipt-print, #receipt-print * {
+            visibility: visible !important;
+          }
+
+          /* Position the receipt at the top-left corner of the page without shadows or borders */
+          #receipt-print {
+            position: absolute !important;
+            left: 0 !important;
+            top: 0 !important;
+            margin: 0 !important;
+            padding: 10px !important;
+            box-shadow: none !important;
+            border: none !important;
+          }
+
+          /* Setup page margins for POS receipt print compatibility */
+          @page {
+            margin: 0;
+            size: auto;
+          }
         }
       `}</style>
     </div>

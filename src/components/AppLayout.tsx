@@ -1,19 +1,21 @@
+
 import { Link, useRouterState } from "@tanstack/react-router";
 import { useAuth } from "@/hooks/useAuth";
 import { ArshiLogo } from "@/components/ArshiLogo";
 import { Button } from "@/components/ui/button";
 import {
-  LayoutDashboard, ScanBarcode, Package, FileText, Settings as SettingsIcon, Receipt, LogOut, Menu,
+  LayoutDashboard, ScanBarcode, Package, FileText, Settings as SettingsIcon, Receipt, LogOut, Menu, Sun, Moon, Clock,
 } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 
-type NavItem = { to: string; label: string; icon: any; admin?: boolean; hideForAdmin?: boolean };
+type NavItem = { to: string; label: string; icon: any; admin?: boolean; hideForAdmin?: boolean; isSub?: boolean };
 
 const NAV: NavItem[] = [
   { to: "/billing", label: "Billing", icon: ScanBarcode, hideForAdmin: true },
   { to: "/bills", label: "Bills", icon: Receipt, hideForAdmin: true },
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard, admin: true },
   { to: "/products", label: "Inventory", icon: Package, admin: true },
+  { to: "/settings/session-items", label: "Session Items", icon: Clock, admin: true, isSub: true },
   { to: "/reports", label: "Reports", icon: FileText, admin: true },
   { to: "/settings", label: "Settings", icon: SettingsIcon, admin: true },
 ];
@@ -23,11 +25,27 @@ export function AppLayout({ children }: { children: ReactNode }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const [now, setNow] = useState(new Date());
   const [open, setOpen] = useState(false);
+  const [theme, setTheme] = useState<"light" | "dark">(() => {
+    if (typeof window !== "undefined") {
+      return (localStorage.getItem("theme") as "light" | "dark") || "light";
+    }
+    return "light";
+  });
 
   useEffect(() => {
     const t = setInterval(() => setNow(new Date()), 30_000);
     return () => clearInterval(t);
   }, []);
+
+  useEffect(() => {
+    const root = window.document.documentElement;
+    if (theme === "dark") {
+      root.classList.add("dark");
+    } else {
+      root.classList.remove("dark");
+    }
+    localStorage.setItem("theme", theme);
+  }, [theme]);
 
   const items = NAV.filter((i) => {
     if (i.admin && role !== "admin") return false;
@@ -48,10 +66,12 @@ export function AppLayout({ children }: { children: ReactNode }) {
         </div>
         <nav className="flex-1 p-3 space-y-1">
           {items.map((it) => {
-            const active = pathname.startsWith(it.to);
+            const active = it.to === "/settings" ? pathname === "/settings" : pathname.startsWith(it.to);
             return (
               <Link key={it.to} to={it.to} onClick={() => setOpen(false)}
-                className={`flex items-center gap-3 px-3 py-2.5 rounded-lg transition text-sm font-medium ${
+                className={`flex items-center gap-3 py-2.5 rounded-lg transition text-sm font-medium ${
+                  it.isSub ? "pl-9 pr-3 text-cream/70" : "px-3"
+                } ${
                   active
                     ? "surface-gold text-jet shadow-gold-glow"
                     : "text-cream/80 hover:bg-sidebar-accent hover:text-cream"
@@ -77,6 +97,15 @@ export function AppLayout({ children }: { children: ReactNode }) {
             <div className="font-display text-lg hidden sm:block">{capitalize(pathname.replace(/^\/+/, "") || "Billing")}</div>
           </div>
           <div className="flex items-center gap-4 text-sm">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="rounded-full h-9 w-9"
+              onClick={() => setTheme((t) => (t === "light" ? "dark" : "light"))}
+              aria-label="Toggle theme"
+            >
+              {theme === "light" ? <Moon className="h-5 w-5 text-gold-dark" /> : <Sun className="h-5 w-5 text-gold" />}
+            </Button>
             <div className="hidden sm:flex flex-col items-end leading-tight">
               <div className="font-medium">{now.toLocaleDateString("en-IN", { weekday: "short", day: "2-digit", month: "short" })}</div>
               <div className="text-xs text-muted-foreground">{now.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}</div>

@@ -106,7 +106,7 @@ function ReportsPage() {
   const lowStock = products.filter((p: any) => Number(p.stock_qty) <= Number(p.low_stock_alert));
 
   const s = search.toLowerCase();
-  const billsFiltered = bills.filter((b: any) => !s || b.bill_number.toLowerCase().includes(s) || (b.customer_name ?? "").toLowerCase().includes(s));
+  const billsFiltered = bills.filter((b: any) => !s || b.bill_number.toLowerCase().includes(s));
 
   return (
     <div className="p-6 space-y-5">
@@ -165,14 +165,13 @@ function ReportsPage() {
           <Card className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="bg-secondary text-xs uppercase text-muted-foreground">
-                <tr><th className="p-3 text-left">Bill</th><th className="p-3 text-left">Date</th><th className="p-3 text-left">Customer</th><th className="p-3 text-left">Pay</th><th className="p-3 text-right">Total</th></tr>
+                <tr><th className="p-3 text-left">Bill</th><th className="p-3 text-left">Date</th><th className="p-3 text-left">Pay</th><th className="p-3 text-right">Total</th></tr>
               </thead>
               <tbody>
                 {billsFiltered.map((b: any) => (
                   <tr key={b.id} className="border-t">
                     <td className="p-3 font-mono text-xs">{b.bill_number}</td>
                     <td className="p-3">{fmtDateTime(b.created_at)}</td>
-                    <td className="p-3">{b.customer_name || "—"}</td>
                     <td className="p-3">{b.payment_method}</td>
                     <td className="p-3 text-right font-semibold">{inr(b.grand_total)}</td>
                   </tr>

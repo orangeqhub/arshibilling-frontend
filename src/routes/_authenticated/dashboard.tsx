@@ -73,13 +73,6 @@ function DashboardPage() {
     queryKey: ["dash-products"],
     queryFn: async () => (await supabase.from("products").select("*")).data ?? [],
   });
-  const { data: customerCount = 0 } = useQuery({
-    queryKey: ["dash-customer-count"],
-    queryFn: async () => {
-      const { count } = await supabase.from("customers").select("*", { count: "exact", head: true });
-      return count ?? 0;
-    },
-  });
 
   if (role && role !== "admin") return <Navigate to="/billing" />;
 
@@ -230,7 +223,6 @@ function DashboardPage() {
         <Stat icon={TrendingUp} label="Profit" value={inr(profit)} sub={`${profitPct.toFixed(1)}% margin`} accent="leaf" />
         <Stat icon={Package} label="Products" value={String(products.length)} />
         <Stat icon={AlertTriangle} label="Low Stock" value={String(lowStock.length)} accent={lowStock.length > 0 ? "warn" : undefined} />
-        <Stat icon={Users} label="Customers" value={String(customerCount)} />
         <Stat icon={Trophy} label="Best Seller" value={best} small accent="gold" />
       </div>
 

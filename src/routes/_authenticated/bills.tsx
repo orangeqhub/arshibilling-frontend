@@ -32,9 +32,7 @@ function BillsPage() {
     if (!q.trim()) return bills;
     const s = q.toLowerCase();
     return bills.filter((b: any) =>
-      b.bill_number.toLowerCase().includes(s) ||
-      (b.customer_name ?? "").toLowerCase().includes(s) ||
-      (b.customer_mobile ?? "").includes(s)
+      b.bill_number.toLowerCase().includes(s)
     );
   }, [bills, q]);
 
@@ -55,7 +53,7 @@ function BillsPage() {
         </div>
         <div className="relative w-72">
           <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-          <Input placeholder="Search bill / customer" value={q} onChange={(e) => setQ(e.target.value)} className="pl-9" />
+          <Input placeholder="Search bill number" value={q} onChange={(e) => setQ(e.target.value)} className="pl-9" />
         </div>
       </div>
       <Card className="overflow-hidden">
@@ -63,8 +61,7 @@ function BillsPage() {
           <thead className="bg-secondary text-xs uppercase text-muted-foreground">
             <tr>
               <th className="text-left p-3">Bill #</th><th className="text-left p-3">Date</th>
-              <th className="text-left p-3">Customer</th><th className="text-left p-3">Payment</th>
-              <th className="text-right p-3">Total</th><th className="text-right p-3">By</th>
+              <th className="text-left p-3">Payment</th><th className="text-right p-3">Total</th><th className="text-right p-3">By</th>
               <th className="w-24"></th>
             </tr>
           </thead>
@@ -73,7 +70,6 @@ function BillsPage() {
               <tr key={b.id} className="border-t hover:bg-secondary/50">
                 <td className="p-3 font-mono text-xs">{b.bill_number}</td>
                 <td className="p-3">{fmtDateTime(b.created_at)}</td>
-                <td className="p-3">{b.customer_name || "—"}{b.customer_mobile ? ` · ${b.customer_mobile}` : ""}</td>
                 <td className="p-3"><Badge variant="outline">{b.payment_method}</Badge></td>
                 <td className="p-3 text-right font-semibold">{inr(b.grand_total)}</td>
                 <td className="p-3 text-right text-xs text-muted-foreground">{b.created_by_name || "—"}</td>
@@ -81,7 +77,7 @@ function BillsPage() {
               </tr>
             ))}
             {!isLoading && filtered.length === 0 && (
-              <tr><td colSpan={7} className="text-center py-10 text-muted-foreground">No bills yet</td></tr>
+              <tr><td colSpan={6} className="text-center py-10 text-muted-foreground">No bills yet</td></tr>
             )}
           </tbody>
         </table>

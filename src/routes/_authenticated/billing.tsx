@@ -15,6 +15,7 @@ import { Plus, Minus, Trash2, Search, Printer, X } from "lucide-react";
 import { toast } from "sonner";
 import { inr, billNumber, fmtDateTime } from "@/lib/format";
 import { Receipt, printReceipt } from "@/components/Receipt";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 export const Route = createFileRoute("/_authenticated/billing")({
   component: BillingPage,
@@ -34,8 +35,10 @@ type CartItem = {
 };
 
 function BillingPage() {
-  const { user, fullName } = useAuth();
+  const { user, fullName, session } = useAuth();
   const qc = useQueryClient();
+
+  const [currentSessionId, setCurrentSessionId] = useState<string>("1");
 
   const { data: categories = [] } = useQuery({
     queryKey: ["categories"],
@@ -53,6 +56,77 @@ function BillingPage() {
       if (error) throw error;
       return data as Product[];
     },
+  });
+
+  // Fetch sessions
+  const { data: sessions = [] } = useQuery({
+    queryKey: ["sessions"],
+    queryFn: async () => {
+      const apiBase = (import.meta.env.VITE_API_URL) || "http://localhost:5000/api";
+      const token = session?.access_token;
+      try {
+        const res = await fetch(`${apiBase}/sessions`, {
+          headers: {
+            "Authorization": token ? `Bearer ${token}` : "",
+          },
+        });
+        if (res.ok) {
+          return (await res.json()) as { id: number; name: string }[];
+        }
+      } catch (e) {
+        console.warn("Rest API failed, falling back to local DB shim", e);
+      }
+
+      // Fallback: query via local-db shim
+      const { data, error } = await supabase.from("sessions").select("*").order("id");
+      if (error || !data || data.length === 0) {
+        return [
+          { id: 1, name: "Morning" },
+          { id: 2, name: "Afternoon" },
+          { id: 3, name: "Evening" }
+        ];
+      }
+      return data as { id: number; name: string }[];
+    },
+  });
+
+  // Fetch session quick items
+  const { data: quickItems = [] } = useQuery({
+    queryKey: ["session-items", currentSessionId],
+    queryFn: async () => {
+      if (!currentSessionId) return [];
+      const apiBase = (import.meta.env.VITE_API_URL) || "http://localhost:5000/api";
+      const token = session?.access_token;
+      try {
+        const res = await fetch(`${apiBase}/session-items/${currentSessionId}`, {
+          headers: {
+            "Authorization": token ? `Bearer ${token}` : "",
+          },
+        });
+        if (res.ok) {
+          return (await res.json()) as { id: number; name: string; price: number }[];
+        }
+      } catch (e) {
+        console.warn("Rest API failed, falling back to local DB query", e);
+      }
+
+      // Fallback: Query session_items table via local-db query
+      const { data: mappings, error: mapErr } = await supabase
+        .from("session_items")
+        .select("*")
+        .eq("session_id", Number(currentSessionId))
+        .order("sort_order");
+        
+      if (mapErr || !mappings || mappings.length === 0) return [];
+      
+      const items = mappings.map((m: any) => {
+        const p = products.find((prod) => Number(prod.id) === Number(m.product_id));
+        return p ? { id: Number(p.id), name: p.name, price: Number(p.selling_price) } : null;
+      }).filter(Boolean);
+
+      return items as { id: number; name: string; price: number }[];
+    },
+    enabled: !!currentSessionId && products.length > 0,
   });
 
   const [activeCat, setActiveCat] = useState<string>("all");
@@ -136,6 +210,15 @@ function BillingPage() {
     });
   };
 
+  const handleQuickItemClick = (item: { id: number; name: string }) => {
+    const product = products.find((p) => String(p.id) === String(item.id));
+    if (product) {
+      addToCart(product);
+    } else {
+      toast.error(`Product "${item.name}" not found in inventory`);
+    }
+  };
+
   const updateQty = (idx: number, delta: number) => {
     setCart((c) => c.map((it, i) => {
       if (i !== idx) return it;
@@ -192,6 +275,8 @@ function BillingPage() {
       payment_details: payment === "Mixed" ? { cash: mixedCash, upi: mixedUpi, card: mixedCard } : null,
       created_by: user.id,
       created_by_name: fullName || user.email,
+      customer_name: null,
+      customer_mobile: null,
     };
     const { data: bill, error } = await supabase.from("bills").insert(payload).select().single();
     if (error) { toast.error(error.message); return; }
@@ -234,6 +319,62 @@ function BillingPage() {
                 ))}
               </div>
             )}
+          </div>
+          <div className="flex items-center gap-3 border-t pt-3">
+            <Label htmlFor="session-select" className="text-xs font-semibold text-muted-foreground">Session</Label>
+            <div className="w-48">
+              <Select value={currentSessionId} onValueChange={setCurrentSessionId}>
+                <SelectTrigger className="h-9">
+                  <SelectValue placeholder="Select session" />
+                </SelectTrigger>
+                <SelectContent>
+                  {(sessions.length > 0 ? sessions : [
+                    { id: 1, name: "Morning" },
+                    { id: 2, name: "Afternoon" },
+                    { id: 3, name: "Evening" }
+                  ]).map((s) => (
+                    <SelectItem key={s.id} value={String(s.id)}>
+                      {s.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <div className="space-y-1.5 border-t pt-3">
+            <div className="text-xs font-semibold text-muted-foreground">Quick Items</div>
+            <div className="flex flex-wrap gap-2">
+              {quickItems.length > 0 ? (
+                quickItems.map((qi) => {
+                  const resolvedProd = products.find((p) => String(p.id) === String(qi.id));
+                  const outOfStock = resolvedProd ? resolvedProd.stock_qty <= 0 : false;
+                  const isInCart = cart.some((item) => String(item.product_id) === String(qi.id));
+                  return (
+                    <Button
+                      key={qi.id}
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handleQuickItemClick(qi)}
+                      disabled={outOfStock}
+                      className={`h-9 transition font-medium flex items-center justify-between gap-2 shadow-sm ${
+                        isInCart
+                          ? "surface-gold text-jet border-gold shadow-gold-glow"
+                          : "bg-card hover:bg-secondary/10 text-foreground"
+                      }`}
+                    >
+                      <span>{qi.name}</span>
+                      <span className={`text-xs font-semibold ${isInCart ? "text-jet/80" : "text-muted-foreground"}`}>
+                        {inr(qi.price)}
+                      </span>
+                    </Button>
+                  );
+                })
+              ) : (
+                <div className="text-xs text-muted-foreground py-1">
+                  No Quick Items configured for this session.
+                </div>
+              )}
+            </div>
           </div>
           <Tabs value={activeCat} onValueChange={setActiveCat}>
             <TabsList className="bg-secondary">
@@ -327,6 +468,7 @@ function BillingPage() {
         </ScrollArea>
 
         <div className="border-t p-3 space-y-2 bg-secondary/30">
+
           <div className="grid grid-cols-2 gap-2 items-center">
             <Label className="text-xs">Bill Discount</Label>
             <Input type="number" value={billDiscount || ""} onChange={(e) => setBillDiscount(Number(e.target.value))} className="h-8" />

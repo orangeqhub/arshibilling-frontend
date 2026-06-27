@@ -33,6 +33,8 @@ function AuthPage() {
   const [newPw, setNewPw] = useState("");
   const [resetBusy, setResetBusy] = useState(false);
   const [resetMsg, setResetMsg] = useState<{ type: "ok" | "err"; text: string } | null>(null);
+  const [isSignUp, setIsSignUp] = useState(false);
+  const [fullNameState, setFullNameState] = useState("");
 
   // Provision the two shop accounts (admin + employee) idempotently on mount.
   useEffect(() => {
@@ -46,17 +48,34 @@ function AuthPage() {
     navigate({ to: dest, replace: true });
   }, [user, role, loading, navigate, search.redirect]);
 
-  const adminLogin = async (e: React.FormEvent) => {
+  const handleAuthSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
     setBusy("admin");
     try {
-      const { error } = await supabase.auth.signInWithPassword({ email: adminEmail, password });
-      if (error) {
-        setError("Incorrect admin email or password. Please try again.");
-        return;
+      if (isSignUp) {
+        if (!fullNameState.trim()) {
+          setError("Name is required");
+          return;
+        }
+        const { error } = await supabase.auth.signUp({
+          email: adminEmail,
+          password,
+          options: { data: { name: fullNameState } }
+        });
+        if (error) {
+          setError(error?.message || "Failed to register account.");
+          return;
+        }
+        toast.success("Account created successfully!");
+      } else {
+        const { error } = await supabase.auth.signInWithPassword({ email: adminEmail, password });
+        if (error) {
+          setError("Incorrect email or password. Please try again.");
+          return;
+        }
+        toast.success("Welcome back");
       }
-      toast.success("Welcome back, Admin");
     } finally { setBusy(null); }
   };
 
@@ -160,8 +179,8 @@ function AuthPage() {
 
           <div className="mt-7 grid grid-cols-2 gap-3">
             <RoleTab active={tab === "admin"} onClick={() => { setTab("admin"); setError(null); }}
-              icon={<ShieldCheck className="w-5 h-5" />} label="Admin Access"
-              caption="Manage sales, reports, products, inventory & analytics." />
+              icon={<ShieldCheck className="w-5 h-5" />} label="Portal Access"
+              caption="Sign in or register your account." />
             <RoleTab active={tab === "employee"} onClick={() => { setTab("employee"); setError(null); }}
               icon={<ShoppingBag className="w-5 h-5" />} label="Employee Billing"
               caption="Quick billing, receipt printing & today's sales." />
@@ -169,26 +188,38 @@ function AuthPage() {
 
           <div className="mt-6 min-h-[180px]">
             {tab === "admin" ? (
-              <form onSubmit={adminLogin} className="space-y-4 arshi-fade-up" key="admin">
+              <form onSubmit={handleAuthSubmit} className="space-y-4 arshi-fade-up" key="admin">
+                {isSignUp && (
+                  <div>
+                    <label htmlFor="full-name" className="block text-[11px] uppercase tracking-[0.25em] text-[#7A5A32] mb-2">
+                      Full Name
+                    </label>
+                    <Input id="full-name" type="text"
+                      value={fullNameState} onChange={(e) => setFullNameState(e.target.value)}
+                      placeholder="Enter your name" autoFocus required
+                      className="h-12 bg-white text-[#050403] placeholder:text-[#7A5A32]/40 border-[#B8963E]/50 focus-visible:ring-[#B8963E] focus-visible:border-[#B8963E]" />
+                  </div>
+                )}
+
                 <div>
                   <label htmlFor="admin-email" className="block text-[11px] uppercase tracking-[0.25em] text-[#7A5A32] mb-2">
-                    Admin Email
+                    Email Address
                   </label>
                   <Input id="admin-email" type="email"
                     value={adminEmail} onChange={(e) => setAdminEmail(e.target.value)}
-                    placeholder="Enter admin email" autoFocus required
+                    placeholder="Enter email address" autoFocus={!isSignUp} required
                     className="h-12 bg-white text-[#050403] placeholder:text-[#7A5A32]/40 border-[#B8963E]/50 focus-visible:ring-[#B8963E] focus-visible:border-[#B8963E]" />
                 </div>
 
                 <div>
                   <label htmlFor="admin-pw" className="block text-[11px] uppercase tracking-[0.25em] text-[#7A5A32] mb-2">
-                    Admin Password
+                    Password
                   </label>
                   <div className="relative">
                     <Input id="admin-pw" type={showPw ? "text" : "password"}
                       value={password} onChange={(e) => setPassword(e.target.value)}
-                      placeholder="Enter admin password" required
-                      autoComplete="current-password"
+                      placeholder="Enter password" required
+                      autoComplete={isSignUp ? "new-password" : "current-password"}
                       className="h-12 pr-12 bg-white text-[#050403] placeholder:text-[#7A5A32]/40 border-[#B8963E]/50 focus-visible:ring-[#B8963E] focus-visible:border-[#B8963E]" />
                     <button type="button" onClick={() => setShowPw((v) => !v)}
                       aria-label={showPw ? "Hide password" : "Show password"}
@@ -208,16 +239,25 @@ function AuthPage() {
                   className="w-full h-12 text-base font-semibold tracking-wide text-[#0a0907] border-0"
                   style={{ background: "linear-gradient(135deg, #D7B873 0%, #B8963E 100%)", boxShadow: "0 10px 30px -10px rgba(184,150,62,0.55)" }}>
                   {busy === "admin" && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                  Enter Admin Dashboard
+                  {isSignUp ? "Create Account & Login" : "Sign In"}
                 </Button>
 
-                <div className="text-center">
-                  <button type="button"
-                    onClick={() => { setShowReset((v) => !v); setResetMsg(null); }}
+                <div className="text-center mt-3">
+                  <button type="button" onClick={() => { setIsSignUp(!isSignUp); setError(null); }}
                     className="text-xs text-[#7A5A32] hover:text-[#B8963E] underline-offset-4 hover:underline transition">
-                    {showReset ? "Cancel password reset" : "Forgot admin password?"}
+                    {isSignUp ? "Already have an account? Sign In" : "Don't have an account? Register"}
                   </button>
                 </div>
+
+                {!isSignUp && (
+                  <div className="text-center mt-2">
+                    <button type="button"
+                      onClick={() => { setShowReset((v) => !v); setResetMsg(null); }}
+                      className="text-xs text-[#7A5A32]/70 hover:text-[#B8963E] underline-offset-4 hover:underline transition">
+                      {showReset ? "Cancel password reset" : "Forgot admin password?"}
+                    </button>
+                  </div>
+                )}
 
                 {showReset && (
                   <div className="rounded-xl p-4 arshi-fade-up space-y-3"

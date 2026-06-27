@@ -1,4 +1,4 @@
-import { createFileRoute, Navigate } from "@tanstack/react-router";
+import { createFileRoute, Navigate, Outlet, useRouterState } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { db as supabase } from "@/lib/local-db";
 import { useAuth } from "@/hooks/useAuth";
@@ -17,6 +17,7 @@ export const Route = createFileRoute("/_authenticated/settings")({ component: Se
 function SettingsPage() {
   const { role } = useAuth();
   const qc = useQueryClient();
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
   const [store, setStore] = useState<any>({ store_name: "", tagline: "", phone: "", address: "", gst_number: "", gst_enabled: false, upi_id: "", receipt_size: "80mm" });
   const [pwd, setPwd] = useState("");
 
@@ -32,6 +33,10 @@ function SettingsPage() {
   });
 
   if (role && role !== "admin") return <Navigate to="/billing" />;
+
+  if (pathname !== "/settings") {
+    return <Outlet />;
+  }
 
   const save = async () => {
     const { error } = await supabase.from("settings").upsert({ key: "store", value: store, updated_at: new Date().toISOString() });
